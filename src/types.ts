@@ -3,8 +3,8 @@
  *
  * | Value | Constant | Description |
  * |---|---|---|
- * | `0` | [[BackgroundFetch.STATUS_RESTRICTED]] | Background fetch updates are unavailable and the user cannot enable them again. For example, this status can occur when parental controls are in effect for the current user. |
- * | `1` | [[BackgroundFetch.STATUS_DENIED]] | The user explicitly disabled background behavior for this app or for the whole system. |
+ * | `0` | [[BackgroundFetch.STATUS_RESTRICTED]] | Background fetch updates are unavailable and the user cannot enable them again. For example, this status can occur when parental controls are in effect for the current user. iOS only: Android never answers it. |
+ * | `1` | [[BackgroundFetch.STATUS_DENIED]] | The user explicitly disabled background behavior for this app or for the whole system. On Android 9+, the user has restricted the app's background activity: from about a minute after the app leaves the foreground, Android runs none of its fetch events or scheduled tasks. |
  * | `2` | [[BackgroundFetch.STATUS_AVAILABLE]] | Background fetch is available and enabled. |
  *
  * @example

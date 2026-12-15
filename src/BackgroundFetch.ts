@@ -44,6 +44,7 @@ declare class BackgroundFetch {
   /**
    * Background fetch updates are unavailable and the user cannot enable them again.
    * For example, this status can occur when parental controls are in effect.
+   * iOS only: Android never answers it.
    *
    * Value: `0`
    */
@@ -51,6 +52,10 @@ declare class BackgroundFetch {
 
   /**
    * The user explicitly disabled background behavior for this app or for the whole system.
+   *
+   * On Android 9+, the user has restricted the app's background activity. From about a minute after
+   * the app leaves the foreground, Android then runs none of its fetch events or scheduled tasks, and
+   * it runs the ones it held as soon as the user lifts the restriction.
    *
    * Value: `1`
    */
@@ -225,6 +230,11 @@ declare class BackgroundFetch {
 
   /**
    * Query the current authorization status of the Background Fetch API.
+   *
+   * On Android, [[BackgroundFetch.STATUS_DENIED]] when the user has restricted the app's background
+   * activity (Android 9+), and [[BackgroundFetch.STATUS_AVAILABLE]] otherwise: never
+   * [[BackgroundFetch.STATUS_RESTRICTED]]. Before tsbackgroundfetch 4.1.2, Android answered
+   * [[BackgroundFetch.STATUS_AVAILABLE]] always.
    *
    * @returns A `Promise` resolving to a [[BackgroundFetchStatus]] value.
    *
