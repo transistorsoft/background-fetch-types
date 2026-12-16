@@ -33,6 +33,9 @@ export { BackgroundFetchConfig, TaskConfig, HeadlessEvent, BackgroundFetchStatus
  * }, (taskId) => {
  *   console.log('[BackgroundFetch] TIMEOUT, taskId:', taskId);
  *   BackgroundFetch.finish(taskId);
+ * }).catch((reason) => {
+ *   console.warn('[BackgroundFetch] configure() rejected:', reason);
+ *   return BackgroundFetch.status();
  * });
  *
  * console.log('[BackgroundFetch] status:', status);
@@ -113,11 +116,21 @@ declare class BackgroundFetch {
    * Calling `configure` automatically starts background-fetch (equivalent to calling
    * [[start]] immediately after configuration).
    *
+   * On Android, when the user has restricted the app's background activity (Android 9+), `configure`
+   * still schedules the fetch, and from tsbackgroundfetch 4.1.2 [[status]] answers
+   * [[BackgroundFetch.STATUS_DENIED]] (`1`). The plugins' `configure` passes that status on: React
+   * Native's (after 4.5.1) and Capacitor's (after 8.2.0) resolve with it, and Cordova's rejects with
+   * it. Earlier React Native and Capacitor releases resolve [[BackgroundFetch.STATUS_AVAILABLE]]
+   * there: call [[status]] to read it once the app builds with tsbackgroundfetch 4.1.2 (React
+   * Native 4.4.1+ and Capacitor 8.1.1+ pick it up through their `4.1.+` default).
+   *
    * @param config  Plugin configuration options.
    * @param onEvent Callback fired when a background-fetch event is received.  The
    *   `taskId` string identifies which task fired — pass it to [[finish]] when done.
    * @param onTimeout Optional callback fired when the OS signals that remaining
-   *   background time is about to expire.  Call [[finish]] immediately.
+   *   background time is about to expire.  Call [[finish]] immediately.  On Android, a
+   *   one-shot task's timeout is not always its last event: when `JobScheduler` stopped the
+   *   run, from tsbackgroundfetch 4.1.2 it runs the task again later (see [[scheduleTask]]).
    * @returns A `Promise` resolving to the current [[BackgroundFetchStatus]].
    *
    * @example
@@ -132,6 +145,9 @@ declare class BackgroundFetch {
    * }, (taskId) => {
    *   console.log('[BackgroundFetch] TIMEOUT, taskId:', taskId);
    *   BackgroundFetch.finish(taskId);
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] configure() rejected:', reason);
+   *   return BackgroundFetch.status();
    * });
    * ```
    */
@@ -148,6 +164,13 @@ declare class BackgroundFetch {
    * Custom tasks fire the same `onEvent` callback registered in [[configure]], with
    * their unique `taskId`.  Use [[finish]] with that `taskId` to signal completion.
    *
+   * On Android, when `JobScheduler` stops a one-shot task's run before you finish it, you get that
+   * run's timeout. Finish it as usual: from tsbackgroundfetch 4.1.2, `JobScheduler` runs the task
+   * again later and that run fires your `onEvent` callback (or, if the app has been terminated, your
+   * headless task, when the task was scheduled with `stopOnTerminate: false` and
+   * `enableHeadless: true`), so a one-shot task's timeout is not always its last event. To cancel
+   * that run, call [[stop]] with the `taskId`.
+   *
    * @param config  Task configuration, including a unique [[TaskConfig.taskId]] and
    *   a minimum [[TaskConfig.delay]] in milliseconds.
    * @returns A `Promise` resolving to `true` if the task was successfully scheduled.
@@ -159,6 +182,8 @@ declare class BackgroundFetch {
    *   taskId: 'com.foo.customtask',
    *   delay: 5000,
    *   forceAlarmManager: true,  // Android: bypass JobScheduler
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] scheduleTask() rejected:', reason);
    * });
    *
    * // Schedule a periodic task to fire approximately every 10 minutes.
@@ -166,6 +191,8 @@ declare class BackgroundFetch {
    *   taskId: 'com.foo.periodic',
    *   delay: 600000,
    *   periodic: true,
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] scheduleTask() rejected:', reason);
    * });
    * ```
    */
@@ -223,6 +250,8 @@ declare class BackgroundFetch {
    * BackgroundFetch.configure({}, async (taskId) => {
    *   // ... do your work ...
    *   BackgroundFetch.finish(taskId);  // <-- required
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] configure() rejected:', reason);
    * });
    * ```
    */
