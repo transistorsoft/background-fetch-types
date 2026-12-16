@@ -22,6 +22,8 @@ export interface AbstractConfig {
    * }, async (taskId) => {
    *   console.log('[BackgroundFetch] taskId:', taskId);
    *   BackgroundFetch.finish(taskId);
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] configure() rejected:', reason);
    * });
    * ```
    */
@@ -67,6 +69,8 @@ export interface AbstractConfig {
    *   taskId: 'com.foo.sync',
    *   delay: 60000,
    *   requiredNetworkType: BackgroundFetch.NETWORK_TYPE_ANY,
+   * }).catch((reason) => {
+   *   console.warn('[BackgroundFetch] scheduleTask() rejected:', reason);
    * });
    * ```
    */
@@ -120,6 +124,9 @@ export interface AbstractConfig {
  *   // Stop any long-running work and call finish() immediately.
  *   console.log('[BackgroundFetch] TIMEOUT, taskId:', taskId);
  *   BackgroundFetch.finish(taskId);
+ * }).catch((reason) => {
+ *   console.warn('[BackgroundFetch] configure() rejected:', reason);
+ *   return BackgroundFetch.status();
  * });
  * ```
  */
@@ -146,6 +153,8 @@ export interface BackgroundFetchConfig extends AbstractConfig {
  *   periodic: false,                // <-- one-shot (default)
  *   requiresNetworkConnectivity: true,  // <-- iOS only
  *   requiredNetworkType: BackgroundFetch.NETWORK_TYPE_ANY, // <-- Android only
+ * }).catch((reason) => {
+ *   console.warn('[BackgroundFetch] scheduleTask() rejected:', reason);
  * });
  * ```
  */
@@ -172,6 +181,11 @@ export interface TaskConfig extends AbstractConfig {
    *
    * When `true`, the task will automatically re-schedule itself after each execution
    * using the same [[delay]] as the interval.
+   *
+   * On Android, from tsbackgroundfetch 4.1.2, a one-shot task can fire more than once: when
+   * `JobScheduler` stops its run before you finish it, you get that run's timeout, and
+   * `JobScheduler` runs the task again later. A one-shot task's timeout is not always its last
+   * event. [[BackgroundFetch.stop]] with its [[taskId]] cancels that run.
    */
   periodic?: boolean;
 
@@ -217,6 +231,10 @@ export interface HeadlessEvent {
    * `true` when the OS has signalled that remaining background time is nearly
    * exhausted.  Stop all processing and call [[BackgroundFetch.finish]] immediately
    * when this is `true`.
+   *
+   * On Android, a one-shot task's timeout is not always its last event: when `JobScheduler`
+   * stopped the run, from tsbackgroundfetch 4.1.2 it runs the task again later, and that run
+   * arrives as a new event.
    */
   timeout: boolean;
 }
